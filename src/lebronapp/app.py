@@ -2,7 +2,10 @@
 My first app
 """
 
+import re
 import textwrap
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import toga
 from toga.style import Pack
@@ -14,11 +17,6 @@ Red = "#ED174C"
 Navy = "#002B5C"
 White = "#FFFFFF"
 
-# Career timeline (name, years, logo, picture, stats, summary)
-# The logo shows on the left of the button and on the team page
-# The picture shows on the right of the button
-# Change the logo to a team logo later, like "resources/cavs.png"
-# Type the real stats and summary in for each team
 timeline = [
     ("St. Vincent-St. Mary High School", "1999 to 2003", "resources/saint.png", "resources/Lebron1.png", "PPG 25.2 | RPG 7.9 | APG 5.0",
      "Where he become the 'The Chosen one' or the 'King'. From 1999-2003 Lebron James became the most hyped prospect in NBA history,"
@@ -53,8 +51,42 @@ timeline = [
      "athleticism left to contribute significantly to a team thats favored to win the finals. But we'll have to wait to see how the GOAT's career ends."),
 ]
 
+# Meme section. remember leave last "" if not vid.
+memes = [
+    ("Taco Tuesday", "resources/Lebron.png", "https://youtube.com/shorts/pLTKPZjr4_o"),
+    ("Life...", "resources/meme1.png", ""),
+    ("Meme 3", "resources/Lebron.png", ""),
+    ("Meme 4", "resources/Lebron.png", ""),
+]
+
+# A tiny web page served from this computer. YouTube only plays inside an app
+# when the page has a real web address, so the video page comes from localhost.
+class VideoPage(BaseHTTPRequestHandler):
+    def do_GET(self):
+        video_id = re.sub(r"[^A-Za-z0-9_-]", "", self.path)
+        port = self.server.server_address[1]
+        page = ('<html><head><meta name="referrer" content="strict-origin-when-cross-origin">'
+                '<style>html, body {height: 100%; margin: 0; background: #002B5C;}</style></head><body>'
+                '<iframe width="100%" height="100%" style="border: 0;" '
+                'src="https://www.youtube.com/embed/' + video_id + '?origin=http://localhost:' + str(port) + '" '
+                'referrerpolicy="strict-origin-when-cross-origin" '
+                'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
+                'allowfullscreen></iframe></body></html>')
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.end_headers()
+        self.wfile.write(page.encode())
+
+    def log_message(self, *args):
+        pass
+
 class LebronApp(toga.App):
     def startup(self):
+        # Start the video web server in the background (port 0 means pick any free port)
+        self.video_server = HTTPServer(("localhost", 0), VideoPage)
+        threading.Thread(target = self.video_server.serve_forever, daemon = True).start()
+
         # Space at the top
         top_space = toga.Box(style = Pack(flex = 1, background_color = Navy))
 
@@ -137,6 +169,35 @@ class LebronApp(toga.App):
 
         self.detail_box = toga.Box(children=[detail_top_bar, detail_back, detail_header, self.detail_years, self.detail_stats, self.detail_summary], style=Pack(direction = COLUMN, background_color = Navy))
 
+        # The meme screen
+        meme_top_bar = toga.Box(style=Pack(height = 12, background_color = Red))
+        meme_back_button = toga.Button("Back", on_press = self.show_app_screen, style=Pack(color = White, background_color = Blue, margin = 10), )
+
+        # Two widgets in each row, name on top and picture below
+        meme_list = toga.Box(style=Pack(direction = COLUMN, background_color = Navy))
+        for i in range(0, len(memes), 2):
+            meme_row = toga.Box(style=Pack(direction = ROW, background_color = Navy))
+            for name, picture, video in memes[i:i + 2]:
+                meme_button = toga.Button(textwrap.fill(name, 14), on_press = lambda widget, name = name, picture = picture, video = video, **kwargs: self.open_meme(name, picture, video), style=Pack(color = White, background_color = Red, margin = 5), )
+                meme_pic = toga.ImageView(toga.Image(picture), style=Pack(width = 150, height = 150, background_color = Blue, margin = 5), )
+                meme_pic_row = toga.Box(children=[toga.Box(style=Pack(flex = 1, background_color = Blue)), meme_pic, toga.Box(style=Pack(flex = 1, background_color = Blue))], style=Pack(direction = ROW, background_color = Blue))
+                meme_widget = toga.Box(children=[meme_button, meme_pic_row], style=Pack(direction = COLUMN, flex = 1, background_color = Blue, margin = 10))
+                meme_row.add(meme_widget)
+            # If there is an odd number, fill the empty spot
+            if len(memes[i:i + 2]) == 1:
+                meme_row.add(toga.Box(style=Pack(flex = 1, background_color = Navy, margin = 10)))
+            meme_list.add(meme_row)
+
+        meme_scroll = toga.ScrollContainer(content=meme_list, horizontal=False, vertical=True, style=Pack(flex = 1, background_color = Navy))
+        self.meme_box = toga.Box(children=[meme_top_bar, meme_back_button, meme_scroll], style=Pack(direction = COLUMN, background_color = Navy))
+
+        # The meme detail screen
+        meme_detail_top_bar = toga.Box(style=Pack(height = 12, background_color = Red))
+        meme_detail_back = toga.Button("Back", on_press = self.show_memes, style=Pack(color = White, background_color = Blue, margin = 10), )
+        self.meme_title = toga.Label("", style=Pack(font_size = 22, font_weight = "bold", text_align = CENTER, color = White, background_color = Navy, margin = 10), )
+        self.meme_media = toga.Box(style=Pack(direction = COLUMN, align_items = CENTER, background_color = Navy))
+        self.meme_detail_box = toga.Box(children=[meme_detail_top_bar, meme_detail_back, self.meme_title, self.meme_media], style=Pack(direction = COLUMN, background_color = Navy))
+
         # Phone window
         self.main_window = toga.MainWindow(
             title = self.formal_name,
@@ -163,6 +224,8 @@ class LebronApp(toga.App):
         # Run when the middle button is pressed
         if self.pages[self.page] == "Timeline":
             self.main_window.content = self.timeline_box
+        else:
+            self.main_window.content = self.meme_box
 
     def open_detail(self, name, years, logo, stats, summary):
         # Fill in the detail screen for the team that was pressed
@@ -174,7 +237,26 @@ class LebronApp(toga.App):
         self.main_window.content = self.detail_box
 
     def show_timeline(self, widget):
-        # Back from a  detail screen to the timeline
+        # Back from a detail screen to the timeline
         self.main_window.content = self.timeline_box
+
+    def open_meme(self, name, picture, video):
+        # Fill in the meme detail screen
+        self.meme_title.text = textwrap.fill(name, 22)
+        for child in list(self.meme_media.children):
+            self.meme_media.remove(child)
+        if video == "":
+            self.meme_media.add(toga.ImageView(toga.Image(picture), style=Pack(width = 300, height = 300, background_color = Navy, margin = 10), ))
+        else:
+            # Show the video inside the app
+            video_id = video.split("v=")[-1].split("&")[0].split("?")[0].split("/")[-1]
+            port = self.video_server.server_address[1]
+            web = toga.WebView(url = "http://localhost:" + str(port) + "/" + video_id, style=Pack(width = 350, height = 220, margin = 10))
+            self.meme_media.add(web)
+        self.main_window.content = self.meme_detail_box
+
+    def show_memes(self, widget):
+        # Back from a meme detail screen to the meme list
+        self.main_window.content = self.meme_box
 def main():
     return LebronApp()
