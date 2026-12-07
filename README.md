@@ -3,20 +3,20 @@
 **Name:** Aaron Luu  
 **Course:** CPSC362
 
-An interactive desktop application built with Python and Toga on Linux, featuring three main sections:
+An interactive LeBron James desktop application developed using Python and the Toga framework on Linux.
 
 ## Features
 
 ### 1. Career Timeline
-Explore LeBron James' career from high school to the NBA, including team history, statistics, images, and career highlights.
+Explore LeBron James' career from high school to the NBA, featuring team history, statistics, images, and career highlights.
 
 ### 2. Meme Page
-Browse popular LeBron James memes, view images, and watch selected YouTube clips directly within the app.
+Browse popular LeBron James memes, view images, and watch selected YouTube clips within the app.
 
 ### 3. Trivia Game
-Test your LeBron James knowledge with a multiple-choice quiz featuring randomized answers, instant feedback, and score tracking.
+Test your knowledge of LeBron James through a multiple-choice quiz featuring randomized answers, instant feedback, and score tracking.
 
-## Tech stack
+## Technologies
 - Python
 - Toga (GUI Framework)
 - Linux
@@ -26,16 +26,36 @@ Test your LeBron James knowledge with a multiple-choice quiz featuring randomize
 
 ## Installation
 
-Install Toga:
+Clone the repository:
 
 ```bash
-pip install toga
+git clone https://github.com/Aaron2394/Lebron-James-app.git
+cd Lebron-James-app
 ```
 
-Run the application:
+Install the project and its dependencies:
 
 ```bash
-python3 app.py
+python3 -m pip install .
+```
+
+Run the application using its configured entry point:
+
+```bash
+lebronapp
+```
+
+## Project Structure
+
+```text
+Lebron-James-app/
+├── src/
+│   └── lebronapp/
+├── tests/
+├── pyproject.toml
+├── CHANGELOG
+├── LICENSE
+└── README.md
 ```
 
 ## Purpose
