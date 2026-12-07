@@ -2,6 +2,8 @@
 My first app
 """
 
+import asyncio
+import random
 import re
 import textwrap
 import threading
@@ -59,6 +61,15 @@ memes = [
     ("Sunshine", "resources/meme4.png", "https://youtube.com/shorts/0fwdB_R0OJs"),
     ("Ain't finished", "resources/meme5.png", "https://youtube.com/shorts/rv-DUHpuYms"),
     ("Jr...", "resources/meme6.png", ""),
+]
+
+# Trivia questions: question, correct answer, wrong answer, wrong answer, wrong answer is the key
+trivia = [
+    ("How many All Star teammates has Lebron had in his career?", "32", "23", "20", "15"),
+    ("What is Lebron's tequila company ", "Lobos 1707", "Teremana Tequila", "Don Julio", "DeLeón"),
+    ("Which Team does Lebron's son, Bronny play for?", "Lakers", "Warriors", "Nuggets", "USC"),
+    ("Whose all-time scoring record did LeBron pass in 2023?", "Kareem", "Michael Jordan", "Kevin Durant", "Jeff Teague"),
+    ("Who is the GOAT of Basketball?", "Lebron James", "Steven A Smith", "Michael Jordan", "Wilt Chamberlein"),
 ]
 
 # Youtube player
@@ -122,7 +133,7 @@ class LebronApp(toga.App):
         bottom_pic_row = toga.Box(children=[toga.Box(style=Pack(flex = 1, background_color = Navy)), bottom_pic, toga.Box(style=Pack(flex = 1, background_color = Navy))], style=Pack(direction = ROW, background_color = Navy))
 
         # Buttons for the timeline
-        self.pages = ["Timeline", "Meme's"]
+        self.pages = ["Timeline", "Meme's", "Trivia"]
         self.page = 0
         left_arrow = toga.Button("<", on_press = self.show_previous, style=Pack(width = 50, height = 60, font_size = 16, color = White, background_color = Blue, margin = 10), )
         self.menu_button = toga.Button(self.pages[0], on_press = self.open_page, style=Pack(width = 200, height = 60, font_size = 16, color = White, background_color = Red, margin = 10), )
@@ -199,6 +210,30 @@ class LebronApp(toga.App):
         self.meme_media = toga.Box(style=Pack(direction = COLUMN, align_items = CENTER, background_color = Navy))
         self.meme_detail_box = toga.Box(children=[meme_detail_top_bar, meme_detail_back, self.meme_title, self.meme_media], style=Pack(direction = COLUMN, background_color = Navy))
 
+        # The trivia screen
+        trivia_top_bar = toga.Box(style=Pack(height = 12, background_color = Red))
+        trivia_back = toga.Button("Back", on_press = self.show_app_screen, style=Pack(color = White, background_color = Blue, margin = 10), )
+        self.trivia_score_label = toga.Label("", style=Pack(flex = 1, font_size = 14, font_weight = "bold", text_align = CENTER, color = White, background_color = Navy, margin = 10), )
+        trivia_header = toga.Box(children=[trivia_back, self.trivia_score_label], style=Pack(direction = ROW, align_items = CENTER, background_color = Navy))
+
+        # One big box for the question
+        self.trivia_question = toga.Label("", style=Pack(font_size = 22, font_weight = "bold", text_align = CENTER, color = White, background_color = Blue, margin = 10), )
+        question_top_space = toga.Box(style=Pack(flex = 1, background_color = Blue))
+        question_bottom_space = toga.Box(style=Pack(flex = 1, background_color = Blue))
+        question_box = toga.Box(children=[question_top_space, self.trivia_question, question_bottom_space], style=Pack(direction = COLUMN, flex = 1, background_color = Blue, margin = 10))
+
+        # 4 answer buttons at the bottom, 2 in each row
+        answer_colors = [Red, Blue, White, "#4DA3E0"]
+        answer_text_colors = [White, White, Navy, White]
+        self.trivia_buttons = []
+        for position in range(4):
+            answer_button = toga.Button("", on_press = lambda widget, position = position, **kwargs: self.answer_trivia(position), style=Pack(flex = 1, height = 90, font_size = 14, font_weight = "bold", color = answer_text_colors[position], background_color = answer_colors[position], margin = 5), )
+            self.trivia_buttons.append(answer_button)
+        answer_row_one = toga.Box(children=[self.trivia_buttons[0], self.trivia_buttons[1]], style=Pack(direction = ROW, background_color = Navy, margin = 5))
+        answer_row_two = toga.Box(children=[self.trivia_buttons[2], self.trivia_buttons[3]], style=Pack(direction = ROW, background_color = Navy, margin = 5))
+
+        self.trivia_box = toga.Box(children=[trivia_top_bar, trivia_header, question_box, answer_row_one, answer_row_two], style=Pack(direction = COLUMN, background_color = Navy))
+
         # Phone window
         self.main_window = toga.MainWindow(
             title = self.formal_name,
@@ -212,12 +247,10 @@ class LebronApp(toga.App):
         self.main_window.content = self.app_box
 
     def show_next(self, widget):
-        # Go to the next button and can go back button
         self.page = (self.page + 1) % len(self.pages)
         self.menu_button.text = self.pages[self.page]
 
     def show_previous(self, widget):
-        # Go to the previous button
         self.page = (self.page - 1) % len(self.pages)
         self.menu_button.text = self.pages[self.page]
 
@@ -225,8 +258,10 @@ class LebronApp(toga.App):
         # Run when the middle button is pressed
         if self.pages[self.page] == "Timeline":
             self.main_window.content = self.timeline_box
-        else:
+        elif self.pages[self.page] == "Meme's":
             self.main_window.content = self.meme_box
+        else:
+            self.start_trivia()
 
     def open_detail(self, name, years, logo, stats, summary):
         # Fill in the detail screen for the team that was pressed
@@ -242,7 +277,6 @@ class LebronApp(toga.App):
         self.main_window.content = self.timeline_box
 
     def open_meme(self, name, picture, video):
-        # Fill in the meme detail screen
         self.meme_title.text = textwrap.fill(name, 22)
         for child in list(self.meme_media.children):
             self.meme_media.remove(child)
@@ -259,5 +293,69 @@ class LebronApp(toga.App):
     def show_memes(self, widget):
         # Back from a meme detail screen to the meme list
         self.main_window.content = self.meme_box
+
+    def start_trivia(self):
+        self.trivia_number = 0
+        self.trivia_score = 0
+        self.trivia_done = False
+        self.show_trivia_question()
+        self.main_window.content = self.trivia_box
+
+    def show_trivia_question(self):
+        question, correct, wrong_one, wrong_two, wrong_three = trivia[self.trivia_number]
+        answers = [correct, wrong_one, wrong_two, wrong_three]
+        random.shuffle(answers)
+        self.trivia_correct = answers.index(correct)
+        self.trivia_waiting = False
+        self.trivia_question.text = textwrap.fill(question, 22)
+        self.trivia_score_label.text = "Question " + str(self.trivia_number + 1) + " of " + str(len(trivia)) + "    Score: " + str(self.trivia_score)
+        for position in range(4):
+            self.trivia_buttons[position].text = textwrap.fill(answers[position], 14)
+            self.trivia_buttons[position].enabled = True
+
+    def answer_trivia(self, position):
+        if self.trivia_done:
+            # The game is over: button 1 is Play again, button 2 is Home
+            if position == 0:
+                self.start_trivia()
+            elif position == 1:
+                self.main_window.content = self.app_box
+            return
+        if self.trivia_waiting:
+            return
+        self.trivia_waiting = True
+        correct = trivia[self.trivia_number][1]
+        if position == self.trivia_correct:
+            self.trivia_score += 1
+            self.trivia_question.text = "Correct!"
+        else:
+            self.trivia_question.text = textwrap.fill("Wrong! The answer was " + correct, 22)
+        for button in self.trivia_buttons:
+            button.enabled = False
+        self.add_background_task(self.next_trivia_question)
+
+    async def next_trivia_question(self, app):
+        # Pause to show answer
+        await asyncio.sleep(1.5)
+        if self.main_window.content != self.trivia_box:
+            return
+        self.trivia_number += 1
+        if self.trivia_number >= len(trivia):
+            self.show_trivia_results()
+        else:
+            self.show_trivia_question()
+
+    def show_trivia_results(self):
+        self.trivia_done = True
+        self.trivia_question.text = "Game over!\nYou scored " + str(self.trivia_score) + " out of " + str(len(trivia))
+        self.trivia_score_label.text = ""
+        self.trivia_buttons[0].text = "Play again"
+        self.trivia_buttons[1].text = "Home"
+        self.trivia_buttons[0].enabled = True
+        self.trivia_buttons[1].enabled = True
+        self.trivia_buttons[2].text = ""
+        self.trivia_buttons[3].text = ""
+        self.trivia_buttons[2].enabled = False
+        self.trivia_buttons[3].enabled = False
 def main():
     return LebronApp()
