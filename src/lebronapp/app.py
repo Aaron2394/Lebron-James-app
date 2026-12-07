@@ -53,14 +53,15 @@ timeline = [
 
 # Meme section. remember leave last "" if not vid.
 memes = [
-    ("Taco Tuesday", "resources/Lebron.png", "https://youtube.com/shorts/pLTKPZjr4_o"),
+    ("Taco Tuesday", "resources/meme2.png", "https://youtube.com/shorts/pLTKPZjr4_o"),
     ("Life...", "resources/meme1.png", ""),
-    ("Meme 3", "resources/Lebron.png", ""),
-    ("Meme 4", "resources/Lebron.png", ""),
+    ("Our ball", "resources/meme3.png", "https://youtube.com/shorts/i-xzH7j_2QQ"),
+    ("Sunshine", "resources/meme4.png", "https://youtube.com/shorts/0fwdB_R0OJs"),
+    ("Ain't finished", "resources/meme5.png", "https://youtube.com/shorts/rv-DUHpuYms"),
+    ("Jr...", "resources/meme6.png", ""),
 ]
 
-# A tiny web page served from this computer. YouTube only plays inside an app
-# when the page has a real web address, so the video page comes from localhost.
+# Youtube player
 class VideoPage(BaseHTTPRequestHandler):
     def do_GET(self):
         video_id = re.sub(r"[^A-Za-z0-9_-]", "", self.path)
