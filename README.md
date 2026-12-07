@@ -16,7 +16,7 @@ Browse popular LeBron James memes, view images, and watch selected YouTube clips
 ### 3. Trivia Game
 Test your knowledge of LeBron James through a multiple-choice quiz featuring randomized answers, instant feedback, and score tracking.
 
-## Technologies
+## Tech stack
 - Python
 - Toga (GUI Framework)
 - Linux
